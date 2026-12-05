@@ -111,7 +111,7 @@ services:
     container_name: postgres_guacamole_compose
     environment:
       PGDATA: /var/lib/postgresql/data/guacamole
-      POSTGRES_DB: guacamoledb
+      POSTGRES_DB: guacamole_db
       POSTGRES_PASSWORD: '${db_pass}'
       POSTGRES_USER: guacamole_user
     image: postgres:15.2-alpine
@@ -130,10 +130,10 @@ services:
     - postgres
     environment:
       GUACD_HOSTNAME: guacd
-      POSTGRESQL_DATABASE: guacamoledb
-      POSTGRESQL_HOSTNAME: postgres
-      POSTGRESQL_PASSWORD: '${db_pass}'
-      POSTGRESQL_USERNAME: guacamole_user
+      POSTGRES_DATABASE: guacamole_db
+      POSTGRES_HOSTNAME: postgres
+      POSTGRES_PASSWORD: '${db_pass}'
+      POSTGRES_USER: guacamole_user
     image: guacamole/guacamole
     networks:
       - guacnetwork_compose

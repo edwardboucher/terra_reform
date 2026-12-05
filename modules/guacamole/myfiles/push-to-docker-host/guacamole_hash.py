@@ -18,8 +18,8 @@ def generate_guacamole_password_hash(password: str) -> tuple:
     # Convert the salt to its hexadecimal representation
     salt_hex = salt.hex().upper()
 
-    # Concatenate the password and the upper-case hex representation of the salt
-    combined = password.encode() + salt_hex.encode()
+    # Guacamole verifies: SHA-256(password_bytes + uppercase_hex_salt_as_utf8_bytes)
+    combined = password.encode() + salt_hex.encode('utf-8')
 
     # Compute the SHA-256 hash
     password_hash = hashlib.sha256(combined).hexdigest()
@@ -41,12 +41,23 @@ if __name__ == "__main__":
     salt_hex, hashed_password = generate_guacamole_password_hash(password)
 
     if "--sql" in sys.argv:
+#         sql_statement = f"""
+# INSERT INTO guacamole_user (username, password_hash, password_salt, password_date)
+# VALUES ('{username}',
+#     x'{hashed_password}',
+#     x'{salt_hex}',
+#     NOW());
+# """
         sql_statement = f"""
-INSERT INTO guacamole_user (username, password_hash, password_salt, password_date)
-VALUES ('{username}',
-    x'{hashed_password}',
-    x'{salt_hex}',
-    NOW());
+UPDATE guacamole_user 
+SET password_hash = decode('{hashed_password.upper()}', 'hex'),
+    password_salt = decode('{salt_hex.upper()}', 'hex'),
+    password_date = NOW()
+WHERE entity_id = (
+    SELECT entity_id 
+    FROM guacamole_entity 
+    WHERE name = '{username}' AND type = 'USER'
+);
 """
         print(sql_statement)
     else:

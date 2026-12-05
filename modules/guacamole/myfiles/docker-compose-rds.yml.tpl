@@ -121,6 +121,18 @@ services:
       POSTGRESQL_PORT: '5432'
       POSTGRESQL_PASSWORD: '${db_pass}'
       POSTGRESQL_USERNAME: '${db_user}'
+%{ if saml_enabled ~}
+      SAML_ENABLED: 'true'
+      SAML_IDP_METADATA_URL: '${saml_idp_metadata_url}'
+      SAML_ENTITY_ID: '${saml_entity_id}'
+      SAML_CALLBACK_URL: '${saml_public_url}'
+      SAML_GROUP_ATTRIBUTE: '${saml_group_attribute}'
+      EXTENSION_PRIORITY: '${saml_extension_priority}'
+      SKIP_IF_UNAVAILABLE: saml
+      WEBAPP_CONTEXT: ROOT
+      REMOTE_IP_VALVE_ENABLED: 'true'
+      REMOTE_IP_VALVE_PROTOCOL_HEADER: x-forwarded-proto
+%{ endif ~}
     image: guacamole/guacamole
     networks:
       - guacnetwork_compose
@@ -141,7 +153,7 @@ services:
    restart: always
    image: nginx:latest
    volumes:
-   - ./nginx/templates:/etc/nginx/templates:ro
+   - ./nginx/${saml_enabled ? "templates-saml" : "templates"}:/etc/nginx/templates:ro
    - ./nginx/ssl/self.cert:/etc/nginx/ssl/self.cert:ro
    - ./nginx/ssl/self-ssl.key:/etc/nginx/ssl/self-ssl.key:ro
    ports:

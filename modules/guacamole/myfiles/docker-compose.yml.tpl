@@ -111,7 +111,7 @@ services:
     container_name: postgres_guacamole_compose
     environment:
       PGDATA: /var/lib/postgresql/data/guacamole
-      POSTGRES_DB: guacamole_db
+      POSTGRES_DB: guacamoledb
       POSTGRES_PASSWORD: '${db_pass}'
       POSTGRES_USER: guacamole_user
     image: postgres:15.2-alpine
@@ -130,10 +130,22 @@ services:
     - postgres
     environment:
       GUACD_HOSTNAME: guacd
-      POSTGRES_DATABASE: guacamole_db
-      POSTGRES_HOSTNAME: postgres
-      POSTGRES_PASSWORD: '${db_pass}'
-      POSTGRES_USER: guacamole_user
+      POSTGRESQL_DATABASE: guacamoledb
+      POSTGRESQL_HOSTNAME: postgres
+      POSTGRESQL_PASSWORD: '${db_pass}'
+      POSTGRESQL_USERNAME: guacamole_user
+%{ if saml_enabled ~}
+      SAML_ENABLED: 'true'
+      SAML_IDP_METADATA_URL: '${saml_idp_metadata_url}'
+      SAML_ENTITY_ID: '${saml_entity_id}'
+      SAML_CALLBACK_URL: '${saml_public_url}'
+      SAML_GROUP_ATTRIBUTE: '${saml_group_attribute}'
+      EXTENSION_PRIORITY: '${saml_extension_priority}'
+      SKIP_IF_UNAVAILABLE: saml
+      WEBAPP_CONTEXT: ROOT
+      REMOTE_IP_VALVE_ENABLED: 'true'
+      REMOTE_IP_VALVE_PROTOCOL_HEADER: x-forwarded-proto
+%{ endif ~}
     image: guacamole/guacamole
     networks:
       - guacnetwork_compose
@@ -154,7 +166,7 @@ services:
    restart: always
    image: nginx:latest
    volumes:
-   - ./nginx/templates:/etc/nginx/templates:ro
+   - ./nginx/${saml_enabled ? "templates-saml" : "templates"}:/etc/nginx/templates:ro
    - ./nginx/ssl/self.cert:/etc/nginx/ssl/self.cert:ro
    - ./nginx/ssl/self-ssl.key:/etc/nginx/ssl/self-ssl.key:ro
    ports:

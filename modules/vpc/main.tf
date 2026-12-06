@@ -95,21 +95,40 @@ resource "aws_iam_role_policy" "this" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Action   = "logs:PutLogEvents"
-      Effect   = "Allow"
-      Resource = aws_cloudwatch_log_group.this.arn
+      Action = [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogGroups",
+        "logs:DescribeLogStreams",
+      ]
+      Effect = "Allow"
+      Resource = [
+        aws_cloudwatch_log_group.this.arn,
+        "${aws_cloudwatch_log_group.this.arn}:*",
+      ]
     }]
   })
 }
 
+# Keep the VPC's default (main) route table empty; private subnets get their
+# own explicit route table below so the NAT route is managed in one place only.
 resource "aws_default_route_table" "default" {
   default_route_table_id = aws_vpc.this.default_route_table_id
 
   route = []
 
-  tags = {
-    Name = "Private Route Table ${random_string.random_suffix.result}"
-  }
+  tags = merge(var.tags, { Name = "Default Route Table ${random_string.random_suffix.result}" })
+}
+
+resource "aws_route_table" "private" {
+  vpc_id = aws_vpc.this.id
+  tags   = merge(var.tags, { Name = "Private Route Table ${random_string.random_suffix.result}" })
+}
+
+resource "aws_route_table_association" "private" {
+  count          = length(aws_subnet.private)
+  subnet_id      = aws_subnet.private[count.index].id
+  route_table_id = aws_route_table.private.id
 }
 
 resource "aws_eip" "nat" {
@@ -123,15 +142,13 @@ resource "aws_nat_gateway" "private_nat" {
   connectivity_type = "public"
   allocation_id     = aws_eip.nat[0].id
   subnet_id         = aws_subnet.public[0].id
-  tags = {
-    Name = "gw_NAT_${random_string.random_suffix.result}"
-  }
-  depends_on = [aws_internet_gateway.this]
+  tags              = merge(var.tags, { Name = "gw_NAT_${random_string.random_suffix.result}" })
+  depends_on        = [aws_internet_gateway.this]
 }
 
 resource "aws_route" "private_nat" {
   count                  = var.usePrivateNAT ? 1 : 0
-  route_table_id         = aws_default_route_table.default.id
+  route_table_id         = aws_route_table.private.id
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.private_nat[count.index].id
+  nat_gateway_id         = aws_nat_gateway.private_nat[0].id
 }

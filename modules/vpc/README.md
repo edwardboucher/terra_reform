@@ -17,6 +17,11 @@ Provides internet access for resources in the public subnets.
 Route Tables:
 
 One route table for public subnets with a route to the Internet Gateway.
+One route table for private subnets (explicitly associated). When usePrivateNAT = true it gets a 0.0.0.0/0 route to the NAT Gateway.
+The VPC's default route table is kept empty.
+NAT Gateway (optional, usePrivateNAT = true):
+
+A single public NAT Gateway with an Elastic IP in the first public subnet, giving the private subnets outbound internet access.
 VPC Flow Logs:
 
 Captures traffic flow for monitoring and troubleshooting. Logs are stored in a CloudWatch Log Group.
@@ -61,6 +66,9 @@ subnet_prefix	number	4	Subnet prefix size for dividing the VPC CIDR.
 name	string	N/A	Prefix for naming resources.
 tags	map(string)	{}	Tags applied to all resources.
 log_retention	number	7	Number of days to retain VPC flow logs in CloudWatch.
+public_subnet_count	number	2	Number of public subnets (module currently needs at least 2).
+private_subnet_count	number	2	Number of private subnets (module currently needs at least 2).
+usePrivateNAT	bool	false	Create a NAT Gateway and route private subnets through it.
 
 Module Outputs
 Output	Description
@@ -70,9 +78,9 @@ private_subnet_ids	The IDs of the created private subnets.
 
 
 Next Steps for Expansion
-Add NAT Gateway:
+One NAT Gateway per AZ:
 
-Enable internet access for private subnets using a NAT Gateway.
+The NAT Gateway currently lives in a single AZ; for HA, deploy one per AZ with a private route table each.
 Support Multiple AZs:
 
 Extend the module to deploy subnets across all available Availability Zones.

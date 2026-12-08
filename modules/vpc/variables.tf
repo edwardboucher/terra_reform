@@ -4,15 +4,25 @@ variable "vpc_cidr" {
 }
 
 variable "public_subnet_count" {
-  description = "number of subnets-  dividing the VPC CIDR"
+  description = "Number of public subnets, spread across AZs"
   type        = number
   default     = 2
+
+  validation {
+    condition     = var.public_subnet_count >= 0 && floor(var.public_subnet_count) == var.public_subnet_count
+    error_message = "public_subnet_count must be a whole number, 0 or more."
+  }
 }
 
 variable "private_subnet_count" {
-  description = "number of subnets-  dividing the VPC CIDR"
+  description = "Number of private subnets, spread across AZs"
   type        = number
   default     = 2
+
+  validation {
+    condition     = var.private_subnet_count >= 0 && floor(var.private_subnet_count) == var.private_subnet_count
+    error_message = "private_subnet_count must be a whole number, 0 or more."
+  }
 }
 
 variable "subnet_prefix" {
@@ -46,6 +56,12 @@ variable "region" {
 
 variable "usePrivateNAT" {
   description = "add NAT to private subnets"
+  type        = bool
+  default     = false
+}
+
+variable "nat_gateway_per_az" {
+  description = "With usePrivateNAT, create one NAT gateway per public subnet (one per AZ) instead of a single shared one. More resilient, but each NAT gateway is billed."
   type        = bool
   default     = false
 }
